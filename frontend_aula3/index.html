@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Agenda - Prática 3</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>📑 Minha Agenda de Contatos</h1>
+        <p class="subtitle">Gerencie seus contatos de forma simples e intuitiva.</p>
+
+        <!-- FORMULÁRIO DE CADASTRO -->
+        <div class="card">
+            <h2>👤 Novo Contato</h2>
+            <form id="contactForm">
+                <div class="form-group">
+                    <label for="name">Nome Completo:</label>
+                    <input type="text" id="name" placeholder="Ex: Allan Andrade" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">E-mail:</label>
+                    <input type="email" id="email" placeholder="Ex: allan@gmail.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Telefone / Celular:</label>
+                    <input type="tel" id="phone" placeholder="Ex: 13213546" required>
+                </div>
+
+                <button type="submit" class="btn-submit">Salvar Contato</button>
+            </form>
+        </div>
+
+        <!-- LISTA DE CONTATOS -->
+        <div class="card">
+            <h2>📋 Contatos Salvos</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>E-mail</th>
+                            <th>Telefone</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="contactsTableBody">
+                        <!-- Os contatos da API vão aparecer aqui dinamicamente -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        // 1. LISTAR CONTATOS (GET /contatos)
+        async function loadContacts() {
+            try {
+                const response = await fetch(`${API_URL}/contatos`);
+                const contacts = await response.json();
+                
+                const tbody = document.getElementById('contactsTableBody');
+                tbody.innerHTML = ''; // Limpa a tabela
+
+                contacts.forEach(contact => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${contact.id}</td>
+                            <td><strong>${contact.name}</strong></td>
+                            <td>${contact.email}</td>
+                            <td>${contact.phone}</td>
+                            <td>
+                                <button class="btn-delete" onclick="deleteContact(${contact.id})">Excluir</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (error) {
+                console.error("Erro ao carregar contatos:", error);
+            }
+        }
+
+        // 2. CADASTRAR CONTATO (POST /contatos)
+        document.getElementById('contactForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); // Impede a página de atualizar
+
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+
+            try {
+                const response = await fetch(`${API_URL}/contatos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, phone })
+                });
+
+                if (response.status === 201) {
+                    alert("Contato cadastrado com sucesso!");
+                    document.getElementById('contactForm').reset(); // Limpa o formulário
+                    loadContacts(); // Recarrega a tabela
+                }
+            } catch (error) {
+                console.error("Erro ao cadastrar:", error);
+            }
+        });
+
+        // 3. EXCLUIR CONTATO (DELETE /contato/:id)
+        async function deleteContact(id) {
+            if (confirm("Tem certeza que deseja excluir este contato?")) {
+                try {
+                    const response = await fetch(`${API_URL}/contato/${id}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.status === 204) {
+                        loadContacts(); // Atualiza a lista na tela
+                    }
+                } catch (error) {
+                    console.error("Erro ao deletar:", error);
+                }
+            }
+        }
+
+        // Executa ao abrir a página
+        loadContacts();
+    </script>
+</body>
+</html>
